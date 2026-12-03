@@ -83,6 +83,17 @@ Para que el aviso llegue aunque la internet de casa caiga, la caja puede tener u
 
 En la S805, para que la caja vuelva a arrancar solo Android: en la computadora, borre el `aml_autoscript` de la tarjeta, cambie el nombre de `restaurar` a `aml_autoscript` y arranque la caja presionando el reset, como en el paso 3.
 
+## Licencias y código fuente
+
+Los scripts de este repositorio son GPL-2.0 ([LICENSE](LICENSE)), la misma licencia de Armbian y ophub. Las imágenes traen programas de terceros, sin cambios, cada uno con su licencia. El código fuente de cada parte:
+
+- Armbian: [armbian/build](https://github.com/armbian/build)
+- Kernel e imagen de la S805: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud)
+- Kernel e imágenes de 64 bits: [ophub/amlogic-s9xxx-armbian](https://github.com/ophub/amlogic-s9xxx-armbian)
+- Paquetes de Debian: [sources.debian.org](https://sources.debian.org/)
+
+LoganOS no va dentro de la imagen: se descarga en el primer arranque y mantiene su propia licencia (AGPL-3.0).
+
 ## Créditos
 
 - Imagen de Armbian para S805: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud).

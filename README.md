@@ -83,6 +83,17 @@ Para o aviso chegar mesmo com a internet de casa fora, a caixa pode ter um segun
 
 Na S805, para a caixa voltar a ligar só no Android: no computador, apague o `aml_autoscript` do cartão, renomeie o `restaurar` para `aml_autoscript` e ligue a caixa segurando o reset, como no passo 3.
 
+## Licenças e código-fonte
+
+Os scripts deste repositório são GPL-2.0 ([LICENSE](LICENSE)), a mesma licença do Armbian e do ophub. As imagens trazem programas de terceiros, sem alteração, cada um com a sua licença. O código-fonte de cada parte:
+
+- Armbian: [armbian/build](https://github.com/armbian/build)
+- Kernel e imagem da S805: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud)
+- Kernel e imagens de 64 bits: [ophub/amlogic-s9xxx-armbian](https://github.com/ophub/amlogic-s9xxx-armbian)
+- Pacotes do Debian: [sources.debian.org](https://sources.debian.org/)
+
+O LoganOS não vai dentro da imagem: é baixado na primeira partida e segue a licença dele (AGPL-3.0).
+
 ## Créditos
 
 - Imagem do Armbian para S805: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud).

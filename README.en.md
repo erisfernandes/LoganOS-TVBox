@@ -83,6 +83,17 @@ So the alert arrives even when the home internet is down, the box can have a sec
 
 On the S805, to make the box start only Android again: on the computer, delete `aml_autoscript` from the card, rename `restaurar` to `aml_autoscript` and start the box holding reset, as in step 3.
 
+## Licenses and source code
+
+The scripts in this repository are GPL-2.0 ([LICENSE](LICENSE)), the same license as Armbian and ophub. The images carry third-party software, unchanged, each under its own license. Source code for each part:
+
+- Armbian: [armbian/build](https://github.com/armbian/build)
+- S805 kernel and image: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud)
+- 64-bit kernel and images: [ophub/amlogic-s9xxx-armbian](https://github.com/ophub/amlogic-s9xxx-armbian)
+- Debian packages: [sources.debian.org](https://sources.debian.org/)
+
+LoganOS is not inside the image: it is downloaded on first start and keeps its own license (AGPL-3.0).
+
 ## Credits
 
 - Armbian image for the S805: [hzyitc/armbian-onecloud](https://github.com/hzyitc/armbian-onecloud).
