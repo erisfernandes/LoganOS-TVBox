@@ -65,8 +65,8 @@ jobs:
           - { nome: S912,   perfil: amlogic, repo: ophub,  padrao: '_amlogic_s912_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
           - { nome: S922X,  perfil: amlogic, repo: ophub,  padrao: '_amlogic_s922x_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static binfmt-support xz-utils
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q xz-utils && (sudo apt-get install -y -q qemu-user-static || sudo apt-get install -y -q qemu-user-binfmt)
       - name: Baixar a imagem de origem
         run: |
           read -r hz op <<<"${{ needs.descobrir.outputs.fonte }}"
