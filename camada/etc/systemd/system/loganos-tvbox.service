@@ -1,0 +1,15 @@
+[Unit]
+Description=LoganOS-TVBox: configuracao da primeira partida
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/loganos-tvbox/feito
+
+[Service]
+Type=exec
+ExecStart=/usr/local/lib/loganos-tvbox/configurar.sh
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=2h
+
+[Install]
+WantedBy=multi-user.target

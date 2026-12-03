@@ -1,0 +1,6 @@
+[Unit]
+Description=LoganOS-TVBox: limpeza semanal
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'apt-get autoremove -y; apt-get clean; journalctl --vacuum-size=50M'

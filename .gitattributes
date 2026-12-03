@@ -1,0 +1,5 @@
+*.sh text eol=lf
+*.cmd text eol=lf
+cartao/s805/*_autoscript binary
+cartao/s805/restaurar binary
+camada/** text eol=lf

@@ -1,0 +1,116 @@
+name: Imagens
+
+# Toda segunda: se saiu Armbian novo (hzyitc ou ophub), monta as imagens, confere e publica como a versão oficial.
+# Cada imagem é independente: a que passar sai nova; a que falhar repete a da versão anterior,
+# para o link de download nunca quebrar. Na semana seguinte ela tenta de novo.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Montar mesmo sem Armbian novo"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: imagens
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  HZ: hzyitc/armbian-onecloud
+  OP: ophub/amlogic-s9xxx-armbian
+
+jobs:
+  descobrir:
+    runs-on: ubuntu-latest
+    outputs:
+      fonte: ${{ steps.f.outputs.fonte }}
+      tag: ${{ steps.f.outputs.tag }}
+      montar: ${{ steps.f.outputs.montar }}
+    steps:
+      - id: f
+        run: |
+          hz=$(gh release view -R "$HZ" --json tagName -q .tagName)
+          op=$(gh release list -R "$OP" --limit 40 --json tagName -q '.[].tagName' | grep -m1 '^Armbian_trixie_arm64_server_')
+          fonte="$hz $op"
+          corpo=$(gh release view -R "$GITHUB_REPOSITORY" --json body -q .body 2>/dev/null || true)
+          atual=$(sed -n 's/^Fonte: //p' <<<"$corpo")
+          # alguma imagem ficou repetida ou faltando: tenta de novo mesmo sem Armbian novo
+          grep -q 'repetida\|sem imagem' <<<"$corpo" && atual=""
+          echo "fonte=$fonte" >>"$GITHUB_OUTPUT"
+          echo "tag=v$(date -u +%Y.%m.%d-%H%M)" >>"$GITHUB_OUTPUT"
+          if [ "$fonte" != "$atual" ] || [ "${{ inputs.forcar }}" = true ]; then echo montar=sim >>"$GITHUB_OUTPUT"; else echo "Nada novo: $fonte"; echo montar=nao >>"$GITHUB_OUTPUT"; fi
+
+  montar:
+    needs: descobrir
+    if: needs.descobrir.outputs.montar == 'sim'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - { nome: B8,     perfil: b8,      repo: hzyitc, padrao: '_bookworm_current_.*_minimal\.img\.xz$' }
+          - { nome: MXQ,    perfil: mxq,     repo: hzyitc, padrao: '_bookworm_current_.*_minimal\.img\.xz$' }
+          - { nome: S905,   perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905W,  perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905w_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905X,  perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905x_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905X2, perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905x2_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905X3, perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905x3_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905D,  perfil: amlogic, repo: ophub,  padrao: '_amlogic_s905d_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S905L3A, perfil: amlogic, repo: ophub, padrao: '_amlogic_s905l3a_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S912,   perfil: amlogic, repo: ophub,  padrao: '_amlogic_s912_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+          - { nome: S922X,  perfil: amlogic, repo: ophub,  padrao: '_amlogic_s922x_trixie_6\.12\.[0-9]+_server_.*\.img\.gz$' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static binfmt-support xz-utils
+      - name: Baixar a imagem de origem
+        run: |
+          read -r hz op <<<"${{ needs.descobrir.outputs.fonte }}"
+          if [ "${{ matrix.repo }}" = hzyitc ]; then r="$HZ"; t="$hz"; else r="$OP"; t="$op"; fi
+          a=$(gh release view "$t" -R "$r" --json assets -q '.assets[].name' | grep -E '${{ matrix.padrao }}' | grep -v '\.burn\.' | head -1)
+          [ -n "$a" ] || { echo "Imagem de origem não encontrada em $r $t"; exit 1; }
+          echo "Origem: $r $t $a"
+          gh release download "$t" -R "$r" -p "$a" -D origem
+          echo "ORIGEM=origem/$a" >>"$GITHUB_ENV"
+      - name: Montar e conferir
+        run: sudo bash ./montar-imagem.sh "$ORIGEM" "${{ matrix.perfil }}" "LoganOS-TVBox-${{ matrix.nome }}.img.xz"
+      - name: Guardar no rascunho
+        run: |
+          gh release view "${{ needs.descobrir.outputs.tag }}" >/dev/null 2>&1 || \
+            gh release create "${{ needs.descobrir.outputs.tag }}" --draft --title "${{ needs.descobrir.outputs.tag }}" --notes "Fonte: ${{ needs.descobrir.outputs.fonte }}" || true
+          sha256sum "LoganOS-TVBox-${{ matrix.nome }}.img.xz" >"LoganOS-TVBox-${{ matrix.nome }}.img.xz.sha256"
+          gh release upload "${{ needs.descobrir.outputs.tag }}" --clobber "LoganOS-TVBox-${{ matrix.nome }}.img.xz" "LoganOS-TVBox-${{ matrix.nome }}.img.xz.sha256"
+
+  publicar:
+    needs: [descobrir, montar]
+    if: always() && needs.descobrir.outputs.montar == 'sim'
+    runs-on: ubuntu-latest
+    env:
+      NOMES: B8 MXQ S905 S905W S905X S905X2 S905X3 S905D S905L3A S912 S922X
+    steps:
+      - name: Completar com a versão anterior o que falhou, publicar e apagar as anteriores
+        run: |
+          R="$GITHUB_REPOSITORY"; novo="${{ needs.descobrir.outputs.tag }}"
+          tem=$(gh release view "$novo" -R "$R" --json assets -q '.assets[].name' 2>/dev/null || true)
+          [ -n "$tem" ] || { echo "Nenhuma imagem passou. A versão anterior continua valendo."; gh release delete "$novo" -R "$R" --yes --cleanup-tag 2>/dev/null || true; exit 1; }
+          antigo=$(gh release view -R "$R" --json tagName -q .tagName 2>/dev/null || true)
+          notas="Fonte: ${{ needs.descobrir.outputs.fonte }}"
+          for n in $NOMES; do
+            a="LoganOS-TVBox-$n.img.xz"
+            grep -qx "$a" <<<"$tem" && continue
+            if [ -n "$antigo" ] && gh release download "$antigo" -R "$R" -p "$a" -p "$a.sha256" -D velho; then
+              gh release upload "$novo" -R "$R" "velho/$a" "velho/$a.sha256"
+              notas+=$'\n'"$n: repetida da $antigo (a nova falhou nas conferências)"
+            else
+              notas+=$'\n'"$n: sem imagem nesta versão"
+            fi
+          done
+          gh release edit "$novo" -R "$R" --notes "$notas" --draft=false --latest
+          gh release list -R "$R" --limit 100 --json tagName -q '.[].tagName' | grep -vx "$novo" | while read -r t; do
+            gh release delete "$t" -R "$R" --yes --cleanup-tag
+          done
+          grep -q 'repetida\|sem imagem' <<<"$notas" && { echo "$notas"; exit 1; } || true
